@@ -2,11 +2,18 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Modabber",
   "version": "0.1.0",
-  "identifier": "com.modabberonline.app",
+  "identifier": "com.modabberonline.modabber",
   "build": {
-    "beforeDevCommand": "cd ../frontend && dx serve --platform web --port 8080",
+    "beforeDevCommand": {
+      "script": "dx serve --platform web --port 8080",
+      "cwd": "../frontend",
+      "wait": false
+    },
     "devUrl": "http://localhost:8080",
-    "beforeBuildCommand": "cd ../frontend && dx build --platform web --release",
+    "beforeBuildCommand": {
+      "script": "dx build --platform web --release",
+      "cwd": "../frontend"
+    },
     "frontendDist": "../frontend/dist"
   },
   "app": {
