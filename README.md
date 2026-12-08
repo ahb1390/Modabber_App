@@ -52,3 +52,15 @@ APK در مسیر `android/app/build/outputs/apk/debug/app-debug.apk` ساخته
 ## مجوز
 
 GPL-3.0؛ متن مجوز در فایل `LICENSE` قرار دارد.
+
+
+## انتشار نسخهٔ جدید
+
+برای انتشار نسخه، مقدار `version` در `package.json` و مقدار `versionName` در `android/app/build.gradle` را یکسان به‌روزرسانی کن، سپس commit را روی `main` بفرست و تگ متناظر بساز. برای مثال، وقتی هر دو نسخه `0.1.3` هستند:
+
+```bash
+git tag v0.1.3
+git push origin v0.1.3
+```
+
+گردش‌کار `Publish Release` به‌صورت خودکار بسته‌های Linux، Windows و Android را می‌سازد و پس از موفقیت همهٔ ساخت‌ها، آن‌ها را به GitHub Release همان تگ پیوست می‌کند. فایل Android فعلاً Preview/Debug است و در یادداشت انتشار با همین وضعیت مشخص می‌شود؛ برای APK پایدار و قابل‌به‌روزرسانی باید کلید امضای Release پروژه در GitHub Secrets تنظیم شود.

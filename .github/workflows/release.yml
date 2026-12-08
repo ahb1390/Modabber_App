@@ -1,0 +1,274 @@
+name: Publish Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: modabber-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate release tag and versions
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Validate tag matches app versions
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$VERSION" == "$GITHUB_REF_NAME" ]]; then
+            echo "Release tags must begin with v (example: v0.1.3)."
+            exit 1
+          fi
+
+          PACKAGE_VERSION="$(node -p "require('./package.json').version")"
+          ANDROID_VERSION="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]+"([^"]+)".*/\1/p' android/app/build.gradle | head -n1)"
+
+          if [[ "$VERSION" != "$PACKAGE_VERSION" ]]; then
+            echo "Tag version $VERSION does not match package.json version $PACKAGE_VERSION."
+            exit 1
+          fi
+
+          if [[ "$VERSION" != "$ANDROID_VERSION" ]]; then
+            echo "Tag version $VERSION does not match Android versionName $ANDROID_VERSION."
+            exit 1
+          fi
+
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Validated Modabber release v$VERSION"
+
+  linux:
+    name: Build Linux packages
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Linux packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm fakeroot
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+
+      - name: Cache Electron downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/electron
+            .cache/electron-builder
+          key: electron-linux-${{ runner.arch }}-${{ hashFiles('package.json') }}
+          restore-keys: electron-linux-${{ runner.arch }}-
+
+      - name: Generate application icons
+        run: node scripts/generate-icons.js
+
+      - name: Build DEB, RPM and AppImage
+        run: npm run dist:linux -- --publish never
+        env:
+          ELECTRON_CACHE: ${{ github.workspace }}/.cache/electron
+          ELECTRON_BUILDER_CACHE: ${{ github.workspace }}/.cache/electron-builder
+
+      - name: Upload Linux release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: modabber-linux
+          path: |
+            release/*.deb
+            release/*.rpm
+            release/*.AppImage
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Build Windows MSI
+    needs: validate
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install WiX Toolset
+        run: choco install wixtoolset --version=3.14.1.20250415 --yes --no-progress
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+
+      - name: Generate application icons
+        run: node scripts/generate-icons.js
+
+      - name: Build Windows MSI
+        run: npm run dist:win -- --publish never
+
+      - name: Upload Windows release file
+        uses: actions/upload-artifact@v4
+        with:
+          name: modabber-windows
+          path: release/*.msi
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Build Android preview APK
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
+
+      - name: Install Android platform
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build installable Android preview APK
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Name Android preview APK
+        shell: bash
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk "release/Modabber-Android-${VERSION}-preview.apk"
+
+      - name: Upload Android release file
+        uses: actions/upload-artifact@v4
+        with:
+          name: modabber-android
+          path: android/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs:
+      - validate
+      - linux
+      - windows
+      - android
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          name: modabber-linux
+          path: release-assets/linux
+
+      - name: Download Windows MSI
+        uses: actions/download-artifact@v4
+        with:
+          name: modabber-windows
+          path: release-assets/windows
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: modabber-android
+          path: release-assets/android
+
+      - name: Verify release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          find release-assets -type f -maxdepth 3 -print | sort
+          COUNT="$(find release-assets -type f | wc -l)"
+          if [[ "$COUNT" -lt 5 ]]; then
+            echo "Expected at least 5 release files (3 Linux packages, MSI and Android APK); found $COUNT."
+            exit 1
+          fi
+
+      - name: Generate release notes and publish assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="$GITHUB_REF_NAME"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            -f tag_name="$TAG" \
+            -f target_commitish="$GITHUB_SHA" \
+            --jq .body > release-notes.md
+
+          cat >> release-notes.md <<'EOF'
+
+          ## Android
+
+          The Android file is an installable Preview/Debug APK signed with the Android debug key.
+          It is provided for testing and is not the permanently signed production update channel.
+          A stable Android release requires the project's private release-signing key to be configured
+          as repository secrets.
+          EOF
+
+          mapfile -t ASSETS < <(find release-assets -type f -print | sort)
+          if [[ "${#ASSETS[@]}" -lt 5 ]]; then
+            echo "Not enough release assets were downloaded."
+            exit 1
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; replacing its generated assets."
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --title "Modabber $TAG" \
+              --notes-file release-notes.md \
+              --verify-tag
+          fi
+
+          echo "Published release $TAG with ${#ASSETS[@]} assets."
