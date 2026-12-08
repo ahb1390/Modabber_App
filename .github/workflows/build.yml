@@ -18,122 +18,60 @@ concurrency:
 
 jobs:
   linux:
-    name: Linux (DEB, RPM, AppImage)
+    name: Linux (AppImage, DEB, RPM) — Electron
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential \
-            curl \
-            file \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libssl-dev \
-            libwebkit2gtk-4.1-dev \
-            libxdo-dev \
-            patchelf \
-            pkg-config \
-            rpm
-
-      - name: Install Rust targets
-        run: rustup target add wasm32-unknown-unknown
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          workspaces: |
-            frontend
-            src-tauri
-          shared-key: modabber-linux
-          cache-on-failure: true
-
-      - name: Install Dioxus CLI (prebuilt)
-        uses: taiki-e/install-action@v2
+          node-version: '22'
+      - name: Install Linux packaging dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm fakeroot
+      - name: Install Electron dependencies
+        run: npm install --no-audit --no-fund
+      - name: Cache electron-builder downloads
+        uses: actions/cache@v4
         with:
-          tool: dioxus-cli@0.7.10
-          fallback: cargo-binstall
-
-      - name: Install Tauri CLI (prebuilt)
-        run: npm install --global --no-audit --no-fund @tauri-apps/cli@2.13.0
-
-      - name: Verify build tools
-        run: |
-          dx --version
-          tauri --version
-
-      - name: Generate application icons
-        working-directory: src-tauri
-        run: tauri icon icons/icon.svg
-
+          path: ~/.cache/electron-builder
+          key: electron-builder-linux-${{ hashFiles('package.json') }}
+          restore-keys: electron-builder-linux-
       - name: Build Linux packages
-        working-directory: src-tauri
-        run: tauri build --bundles deb,rpm,appimage
-
+        run: npm run dist:linux -- --publish never
       - name: Upload Linux packages
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: modabber-linux
           path: |
-            src-tauri/target/release/bundle/deb/*.deb
-            src-tauri/target/release/bundle/rpm/*.rpm
-            src-tauri/target/release/bundle/appimage/*.AppImage
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
           if-no-files-found: error
           retention-days: 14
 
   windows:
-    name: Windows (MSI only)
+    name: Windows (NSIS + portable) — Electron
     runs-on: windows-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Install WiX Toolset
-        run: choco install wixtoolset --version=3.14.1.20250415 --yes --no-progress
-
-      - name: Install Rust targets
-        run: rustup target add wasm32-unknown-unknown
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          workspaces: |
-            frontend
-            src-tauri
-          shared-key: modabber-windows
-          cache-on-failure: true
-
-      - name: Install Dioxus CLI (prebuilt)
-        uses: taiki-e/install-action@v2
+          node-version: '22'
+      - name: Install Electron dependencies
+        run: npm install --no-audit --no-fund
+      - name: Cache electron-builder downloads
+        uses: actions/cache@v4
         with:
-          tool: dioxus-cli@0.7.10
-          fallback: cargo-binstall
-
-      - name: Install Tauri CLI (prebuilt)
-        run: npm install --global --no-audit --no-fund @tauri-apps/cli@2.13.0
-
-      - name: Verify build tools
-        run: |
-          dx --version
-          tauri --version
-
-      - name: Generate application icons
-        working-directory: src-tauri
-        run: tauri icon icons/icon.svg
-
-      - name: Build MSI installer
-        working-directory: src-tauri
-        run: tauri build --bundles msi
-
-      - name: Upload MSI installer
-        uses: actions/upload-artifact@v7
+          path: ~\\AppData\\Local\\electron-builder\\Cache
+          key: electron-builder-windows-${{ hashFiles('package.json') }}
+          restore-keys: electron-builder-windows-
+      - name: Build Windows packages
+        run: npm run dist:win -- --publish never
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@v4
         with:
-          name: modabber-windows-msi
-          path: src-tauri/target/release/bundle/msi/*.msi
+          name: modabber-windows
+          path: |
+            release/*.exe
           if-no-files-found: error
           retention-days: 14
 
