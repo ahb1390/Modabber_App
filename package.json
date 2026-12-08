@@ -63,7 +63,6 @@
       "icon": "build/icon.png",
       "executableName": "modabber",
       "maintainer": "Modabber Team",
-      "desktopName": "Modabber",
       "syncDesktopName": true
     },
     "deb": {
