@@ -121,6 +121,10 @@ jobs:
           dx --version
           tauri --version
 
+      - name: Generate application icons
+        working-directory: src-tauri
+        run: tauri icon icons/icon.svg
+
       - name: Build MSI installer
         working-directory: src-tauri
         run: tauri build --bundles msi
