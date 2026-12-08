@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Modabber",
+  "version": "0.1.0",
+  "identifier": "com.modabberonline.app",
+  "build": {
+    "beforeDevCommand": "cd ../frontend && dx serve --platform web --port 8080",
+    "devUrl": "http://localhost:8080",
+    "beforeBuildCommand": "cd ../frontend && dx build --platform web --release",
+    "frontendDist": "../frontend/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "مدبر",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 360,
+        "minHeight": 560,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src ipc: http://ipc.localhost https://yaranekhomeini.modabberonline.com https://*.modabberonline.com; frame-src https://yaranekhomeini.modabberonline.com https://*.modabberonline.com;"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "category": "Education",
+    "shortDescription": "A refined companion for Modabber",
+    "longDescription": "A cross-platform companion application for the Modabber platform."
+  }
+}

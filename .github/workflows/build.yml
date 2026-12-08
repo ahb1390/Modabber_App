@@ -1,0 +1,151 @@
+name: Build packages
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: modabber-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (DEB, RPM, AppImage)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            curl \
+            file \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libwebkit2gtk-4.1-dev \
+            libxdo-dev \
+            patchelf \
+            pkg-config \
+            rpm
+
+      - name: Install Rust targets
+        run: rustup target add wasm32-unknown-unknown
+
+      - name: Install Dioxus CLI
+        run: cargo install dioxus-cli --version 0.7.11 --locked
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version 2.13.0 --locked
+
+      - name: Build Linux packages
+        working-directory: src-tauri
+        run: cargo tauri build --bundles deb,rpm,appimage
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: modabber-linux
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+            src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows (MSI only)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install WiX Toolset
+        run: choco install wixtoolset --yes --no-progress
+
+      - name: Install Rust targets
+        run: rustup target add wasm32-unknown-unknown
+
+      - name: Install Dioxus CLI
+        run: cargo install dioxus-cli --version 0.7.11 --locked
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version 2.13.0 --locked
+
+      - name: Build MSI installer
+        working-directory: src-tauri
+        run: cargo tauri build --bundles msi
+
+      - name: Upload MSI installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: modabber-windows-msi
+          path: src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Android (universal APK)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Rust Android targets
+        run: |
+          rustup target add wasm32-unknown-unknown
+          rustup target add aarch64-linux-android
+          rustup target add armv7-linux-androideabi
+          rustup target add i686-linux-android
+          rustup target add x86_64-linux-android
+
+      - name: Install Dioxus CLI
+        run: cargo install dioxus-cli --version 0.7.11 --locked
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version 2.13.0 --locked
+
+      - name: Initialize Android project
+        working-directory: src-tauri
+        run: cargo tauri android init
+
+      - name: Build universal APK
+        working-directory: src-tauri
+        run: cargo tauri android build --apk
+
+      - name: Upload universal APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: modabber-android-universal
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
