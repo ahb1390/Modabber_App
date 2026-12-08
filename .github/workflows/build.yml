@@ -43,15 +43,32 @@ jobs:
       - name: Install Rust targets
         run: rustup target add wasm32-unknown-unknown
 
-      - name: Install Dioxus CLI
-        run: cargo install dioxus-cli --version 0.7.10 --locked
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            frontend
+            src-tauri
+          shared-key: modabber-linux
+          cache-on-failure: true
 
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version 2.13.0 --locked
+      - name: Install Dioxus CLI (prebuilt)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: dioxus-cli@0.7.10
+          fallback: cargo-binstall
+
+      - name: Install Tauri CLI (prebuilt)
+        run: npm install --global --no-audit --no-fund @tauri-apps/cli@2.13.0
+
+      - name: Verify build tools
+        run: |
+          dx --version
+          tauri --version
 
       - name: Build Linux packages
         working-directory: src-tauri
-        run: cargo tauri build --bundles deb,rpm,appimage
+        run: tauri build --bundles deb,rpm,appimage
 
       - name: Upload Linux packages
         uses: actions/upload-artifact@v7
@@ -77,15 +94,32 @@ jobs:
       - name: Install Rust targets
         run: rustup target add wasm32-unknown-unknown
 
-      - name: Install Dioxus CLI
-        run: cargo install dioxus-cli --version 0.7.10 --locked
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            frontend
+            src-tauri
+          shared-key: modabber-windows
+          cache-on-failure: true
 
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version 2.13.0 --locked
+      - name: Install Dioxus CLI (prebuilt)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: dioxus-cli@0.7.10
+          fallback: cargo-binstall
+
+      - name: Install Tauri CLI (prebuilt)
+        run: npm install --global --no-audit --no-fund @tauri-apps/cli@2.13.0
+
+      - name: Verify build tools
+        run: |
+          dx --version
+          tauri --version
 
       - name: Build MSI installer
         working-directory: src-tauri
-        run: cargo tauri build --bundles msi
+        run: tauri build --bundles msi
 
       - name: Upload MSI installer
         uses: actions/upload-artifact@v7
@@ -116,6 +150,17 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
+      - name: Cache Android SDK and Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+            ${{ env.ANDROID_HOME }}/platforms/android-35
+            ${{ env.ANDROID_HOME }}/build-tools/35.0.0
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: modabber-android-sdk-35-ndk-27.2.12479018-build-tools-35.0.0-v1
+
       - name: Install Android SDK and NDK packages
         run: |
           sdkmanager --install \
@@ -133,19 +178,36 @@ jobs:
           rustup target add i686-linux-android
           rustup target add x86_64-linux-android
 
-      - name: Install Dioxus CLI
-        run: cargo install dioxus-cli --version 0.7.10 --locked
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            frontend
+            src-tauri
+          shared-key: modabber-android
+          cache-on-failure: true
 
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version 2.13.0 --locked
+      - name: Install Dioxus CLI (prebuilt)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: dioxus-cli@0.7.10
+          fallback: cargo-binstall
+
+      - name: Install Tauri CLI (prebuilt)
+        run: npm install --global --no-audit --no-fund @tauri-apps/cli@2.13.0
+
+      - name: Verify build tools
+        run: |
+          dx --version
+          tauri --version
 
       - name: Initialize Android project
         working-directory: src-tauri
-        run: cargo tauri android init
+        run: tauri android init
 
       - name: Build universal APK
         working-directory: src-tauri
-        run: cargo tauri android build --apk
+        run: tauri android build --apk
 
       - name: Upload universal APK
         uses: actions/upload-artifact@v7
