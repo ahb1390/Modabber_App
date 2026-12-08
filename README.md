@@ -50,15 +50,16 @@ Install the CLIs:
 
 ```bash
 cargo install dioxus-cli --version 0.7.10 --locked
-cargo install tauri-cli --version 2.13.0 --locked
+npm install --global @tauri-apps/cli@2.13.0
 rustup target add wasm32-unknown-unknown
 ```
 
-Run the desktop development build from the Tauri project directory:
+Generate the platform icons from the checked-in SVG source, then run the desktop development build from the Tauri project directory:
 
 ```bash
 cd src-tauri
-cargo tauri dev
+tauri icon icons/icon.svg
+tauri dev
 ```
 
 ## Build packages locally
@@ -69,14 +70,16 @@ Run the command for the platform you are building on.
 
 ```bash
 cd src-tauri
-cargo tauri build --bundles deb,rpm,appimage
+tauri icon icons/icon.svg
+tauri build --bundles deb,rpm,appimage
 ```
 
 ### Windows
 
 ```powershell
 cd src-tauri
-cargo tauri build --bundles msi
+tauri icon icons/icon.svg
+tauri build --bundles msi
 ```
 
 ### Android
@@ -85,8 +88,9 @@ After installing the Android SDK, NDK and Java prerequisites:
 
 ```bash
 cd src-tauri
-cargo tauri android init
-cargo tauri android build --apk
+tauri android init
+tauri icon icons/icon.svg
+tauri android build --apk
 ```
 
 Tauri creates a universal APK by default. Do not add `--split-per-abi`.
