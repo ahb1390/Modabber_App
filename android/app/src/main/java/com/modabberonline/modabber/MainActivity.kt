@@ -40,8 +40,8 @@ class MainActivity : AppCompatActivity() {
     private var pendingDownload: (() -> Unit)? = null
 
     companion object {
-        private const val WEBSITE_URL = "https://yaranekhome.modabberonline.com"
-        private const val WEBSITE_HOST = "yaranekhome.modabberonline.com"
+        private const val WEBSITE_URL = "https://yaranekhomeini.modabberonline.com"
+        private const val WEBSITE_HOST = "yaranekhomeini.modabberonline.com"
         private const val FILE_CHOOSER_REQUEST_CODE = 1001
         private const val WEB_PERMISSION_REQUEST_CODE = 2002
         private const val STORAGE_REQUEST_CODE = 2003
