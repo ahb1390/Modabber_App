@@ -224,7 +224,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          find release-assets -type f -maxdepth 3 -print | sort
+          find release-assets -maxdepth 3 -type f -print | sort
           COUNT="$(find release-assets -type f | wc -l)"
           if [[ "$COUNT" -lt 5 ]]; then
             echo "Expected at least 5 release files (3 Linux packages, MSI and Android APK); found $COUNT."
