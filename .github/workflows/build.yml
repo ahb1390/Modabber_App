@@ -44,7 +44,7 @@ jobs:
         run: rustup target add wasm32-unknown-unknown
 
       - name: Install Dioxus CLI
-        run: cargo install dioxus-cli --version 0.7.11 --locked
+        run: cargo install dioxus-cli --version 0.7.10 --locked
 
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version 2.13.0 --locked
@@ -78,7 +78,7 @@ jobs:
         run: rustup target add wasm32-unknown-unknown
 
       - name: Install Dioxus CLI
-        run: cargo install dioxus-cli --version 0.7.11 --locked
+        run: cargo install dioxus-cli --version 0.7.10 --locked
 
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version 2.13.0 --locked
@@ -134,7 +134,7 @@ jobs:
           rustup target add x86_64-linux-android
 
       - name: Install Dioxus CLI
-        run: cargo install dioxus-cli --version 0.7.11 --locked
+        run: cargo install dioxus-cli --version 0.7.10 --locked
 
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version 2.13.0 --locked
