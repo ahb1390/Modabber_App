@@ -11,7 +11,7 @@
 
 ## نشانی سامانه
 
-`https://yaranekhome.modabberonline.com`
+`https://yaranekhomeini.modabberonline.com`
 
 ## بسته‌ها
 
