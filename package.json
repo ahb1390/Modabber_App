@@ -15,69 +15,50 @@
     "dist:win": "electron-builder --win"
   },
   "devDependencies": {
-    "electron": "^31.0.0",
-    "electron-builder": "^24.13.3"
+    "electron": "45.6.1",
+    "electron-builder": "26.18.1",
+    "png-to-ico": "2.1.8",
+    "sharp": "0.34.5"
   },
   "dependencies": {
-    "dotenv": "^17.4.2"
+    "dotenv": "17.4.2"
   },
   "build": {
     "appId": "com.modabberonline.modabber",
     "productName": "Modabber",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "main.js",
       "preload.js",
-      "offline/**/*"
+      "offline/**/*",
+      "build/icon.png",
+      "build/icon.ico"
     ],
     "asar": true,
     "linux": {
       "target": [
-        {
-          "target": "AppImage",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "deb",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "rpm",
-          "arch": [
-            "x64"
-          ]
-        }
+        { "target": "AppImage", "arch": ["x64"] },
+        { "target": "deb", "arch": ["x64"] },
+        { "target": "rpm", "arch": ["x64"] }
       ],
       "category": "Education",
+      "icon": "build/icon.png",
       "executableName": "modabber"
+    },
+    "deb": {
+      "depends": ["libgtk-3-0", "libnss3"]
     },
     "win": {
       "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
+        { "target": "msi", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.ico"
     },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+    "msi": {
+      "perMachine": false
     }
   }
 }
