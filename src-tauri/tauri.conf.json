@@ -14,7 +14,7 @@
       "script": "dx build --platform web --release",
       "cwd": "../frontend"
     },
-    "frontendDist": "../frontend/dist"
+    "frontendDist": "../frontend/target/dx/modabber-ui/release/web/public"
   },
   "app": {
     "windows": [
