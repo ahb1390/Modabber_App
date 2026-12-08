@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: modabber-electron-${{ github.ref }}
+  group: modabber-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   linux:
-    name: Linux (DEB, RPM, AppImage) — Electron
+    name: Linux (DEB, RPM, AppImage) — Electron / Chromium
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -34,8 +34,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            ~/.cache/electron
-            ~/.cache/electron-builder
+            .cache/electron
+            .cache/electron-builder
           key: electron-linux-${{ runner.arch }}-${{ hashFiles('package.json') }}
           restore-keys: electron-linux-${{ runner.arch }}-
       - name: Generate application icons
@@ -57,7 +57,7 @@ jobs:
           retention-days: 14
 
   windows:
-    name: Windows (MSI) — Electron
+    name: Windows (MSI) — Electron / Chromium
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -82,9 +82,9 @@ jobs:
           retention-days: 14
 
   android:
-    name: Android (universal APK) — existing Tauri target
+    name: Android (APK) — native Chromium-based WebView
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Set up Java
@@ -92,54 +92,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          packages: platform-tools
-          accept-android-sdk-licenses: true
-      - name: Install Android SDK and NDK packages
-        run: |
-          sdkmanager --install \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "ndk;27.2.12479018"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-      - name: Install Rust targets
-        run: |
-          rustup target add wasm32-unknown-unknown
-          rustup target add aarch64-linux-android
-          rustup target add armv7-linux-androideabi
-          rustup target add i686-linux-android
-          rustup target add x86_64-linux-android
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            frontend
-            src-tauri
-          shared-key: modabber-android
-          cache-on-failure: true
-      - name: Install Dioxus CLI
-        uses: taiki-e/install-action@v2
-        with:
-          tool: dioxus-cli@0.7.10
-          fallback: cargo-binstall
-      - name: Install Tauri CLI
-        run: npm install --global --no-audit --no-fund @tauri-apps/cli@2.13.0
-      - name: Initialize Android project
-        working-directory: src-tauri
-        run: tauri android init
-      - name: Generate Android icons
-        working-directory: src-tauri
-        run: tauri icon icons/icon.svg
-      - name: Build universal APK
-        working-directory: src-tauri
-        run: tauri android build --apk
-      - name: Upload universal APK
+          gradle-version: "8.9"
+      - name: Build Android APK
+        run: gradle --no-daemon :app:assembleDebug
+        working-directory: android
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: modabber-android-universal
-          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          name: modabber-android-webview-apk
+          path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
