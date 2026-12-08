@@ -66,6 +66,10 @@ jobs:
           dx --version
           tauri --version
 
+      - name: Generate application icons
+        working-directory: src-tauri
+        run: tauri icon icons/icon.svg
+
       - name: Build Linux packages
         working-directory: src-tauri
         run: tauri build --bundles deb,rpm,appimage
@@ -204,6 +208,10 @@ jobs:
       - name: Initialize Android project
         working-directory: src-tauri
         run: tauri android init
+
+      - name: Generate application icons
+        working-directory: src-tauri
+        run: tauri icon icons/icon.svg
 
       - name: Build universal APK
         working-directory: src-tauri
